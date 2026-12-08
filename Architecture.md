@@ -21,6 +21,10 @@ dnf hooks) and talk to each other through small files:
   the status, the phone and the core.
 - `~/.local/state/featheryone/*.json` (backup, home backup, capture, shadow history, the
   notification queue) is the shared state of the desktop tools.
+- `~/.config/featheryone/manifest.toml` is the desired state for the core: launchers, integrity
+  rules, monitor models, the stream bus and the tablet panel.
+- `/var/lib/featheryone/firmware.json` is what the boot step measured in the BIOS; the session
+  health check only reads it.
 
 ## The main flows
 
@@ -31,7 +35,16 @@ dnf hooks) and talk to each other through small files:
 - Hourly: `featheryone-backup.timer` starts `feathery auto`, which captures, archives and runs
   restic when due.
 - Games: `hypr-game-monitor` watches the Hyprland socket, starts and stops the replay unit and
-  flushes the notification queue on stop.
+  flushes the notification queue on stop. After the core switch, `featheryd` makes the same
+  decisions from its own Hyprland connection.
+- Game mode: Caelestia's game mode calls `game-mode-hook on|off`, which pauses or resumes Waywallen
+  over D-Bus and turns the [liquid glass](Liquid-glass) off and back on.
+- Monitors: `featheryd` hears a monitor being added or removed, picks the main and top monitor by
+  model and rewrites `~/.config/hypr/monitors.lua`, reloading Hyprland only when something changed.
+- Tablet: `featheryd` follows the ADB device list; a tablet with the panel app gets an
+  `adb reverse`, a token and the app started. Its requests reach `featheryd` over USB or the local
+  network, and the clip, file and system routes are forwarded to the link service over a local
+  socket. See [Tablet panel](Tablet-panel).
 - Phone: the socket unit wakes `featheryone-link`, which reads the same files and runs the same
   fixed commands as the desktop, through the tailnet only.
 - Updates: the check runs `nobara-sync` in a fixed system unit allowed by polkit and writes
@@ -70,9 +83,11 @@ and verifies integrity; the full set goes to the disk, a smaller set to the serv
 caches. Building happens in a clean worktree, so a change that only exists loose in a clone
 appears in `verify` instead of disappearing in a checkout.
 
-**No central daemon (yet).** The desktop tools are small scripts, and systemd already supervises,
-logs and orders them. The experimental core is the attempt to collect the same behaviour in one
-daemon, and it earns its place by matching the scripts in shadow mode first.
+**One daemon, earned in shadow mode.** The desktop started as small scripts supervised by
+systemd. The core collects the same behaviour in one daemon and one binary, but it first runs in
+shadow mode and is compared with the scripts. `core/switch.sh` hands it the work and keeps the old
+pieces archived, so `--undo` brings them back. Snapshots, updates, the palette and the link service
+are still the scripts after the switch.
 
 **One severity scale, script to phone.** Five levels: `info`, `success`, `warning`, `error`,
 `critical`. On the PC, `featheryone-notify` maps them to urgency and icon and holds `info` and
@@ -84,8 +99,14 @@ installs the rest immediately, with automatic recovery; reimplementing that with
 on the next updater version. The package check runs `nobara-sync check-updates` in a fixed root
 unit started through polkit; the phone only asks for it.
 
-**Rust where a process stays open.** `hypr-game-monitor` became Rust because it runs for the
-whole session reading the Hyprland event stream, and the Python version spawned a `hyprctl` per
-new window. The link service stays Python: it starts on demand, exits when idle, and a rewrite
-would not pay for itself. Short scripts that run now and then (`mic-toggle`, `feathery`) stay
-Python or shell.
+**Rust where a process stays open, or where a key press waits.** `hypr-game-monitor` became Rust
+because it runs for the whole session reading the Hyprland event stream, and the Python version
+spawned a `hyprctl` per new window. The session shortcuts (`mic-toggle`, `workspace-cycle` and the
+rest) moved into the core binary so a key press does not wait for an interpreter to start. The
+link service stays Python: it starts on demand, exits when idle, and a rewrite would not pay for
+itself. `feathery` (mirror, backups, settings) stays Python.
+
+**The tablet panel lives in the daemon.** The panel server, the ADB watch and the live sources
+(PC stats, media, volumes) are part of `featheryd` instead of a new service. The costly sources
+only run while a tablet is asking, and the routes that already exist in the link service are
+forwarded to it instead of being written twice.

@@ -61,6 +61,10 @@ The keys:
   `true`.
 - `palette.customSeed`: a `#rrggbb` colour used when `palette.mode` is `custom`. Default
   `#7c5cff`.
+- `appearance.terminalIcon`: `holi` (FeatheryOne's own terminal icon in the bar, painted with the
+  palette) or `padrao` (Caelestia's terminal symbol). The shell switches at once. Default `holi`.
+- `appearance.glass`: `padrao` (plain transparency, window opacity only, no GPU cost) or `liquido`
+  (the [liquid glass](Liquid-glass)). Applied at once through `glass apply`. Default `padrao`.
 - `backup.serverOptional`: `true` makes the server a spare destination. Failures there do not
   raise the overdue-backup warning, and the phone app marks the server as optional. The disk
   destination stays watched. Default `false`.
@@ -112,12 +116,34 @@ as `private/<relative path>`. Directories are not walked; list files or glob pat
 `feathery home-backup` does nothing. Keep a copy of this file somewhere else too: without it the
 backups cannot be opened.
 
-## manifest.toml: the core's launchers
+## manifest.toml: the core's desired state
 
-`~/.config/featheryone/manifest.toml` configures the experimental core: named launchers (what to
-run, environment changes, idle inhibition), the notification app name and the game unit, and the
-monitor names used by the session tools. The installer writes the repository copy there on first
-install and keeps an existing file untouched. See [The experimental core](The-experimental-core).
+`~/.config/featheryone/manifest.toml` configures the [core](The-experimental-core). The installer
+writes the repository copy (`core/manifest.toml`) there on first install and keeps an existing file
+untouched. Check it with `feathery manifest check`. A section left out uses the defaults in
+`crates/featheryone/src/manifest.rs`.
+
+- `[[launcher]]` and `[[launcher.route]]`: named launchers that replace wrapper scripts (what to
+  run, environment changes, idle inhibition, own systemd unit, script injection through the Node
+  inspector) and the links each one takes over.
+- `[notify]`: the notification app name and the game unit (`gsr-replay.service` by default).
+- `[monitors]`: `main` and `top`, monitor models (never connectors). Empty `main` means the monitor
+  with the highest refresh rate.
+- `[session]`: optional session parts; today only `tf2_focus_guard` (off by default).
+- `[health]`: `safe_restart`, the user units the health check may restart.
+- `[integrity]`: `rpm_verify` (packages checked daily with `rpm -V`) and the `[[integrity.rule]]`
+  list.
+- `[dual_boot]`: `windows_mount`, `windows_user`, `discord_devtools_port`, and optionally `hdd` and
+  `hdd_letter` for a shared NTFS disk. The mount points are checked against `/etc/fstab`.
+- `[stream]`: the stream audio bus: `enabled`, `bus`, `exclude`, `exclude_roles`,
+  `system_capture`. Per-app choices made with `feathery stream include|exclude|reset APP` are kept in
+  `~/.local/state/featheryone/stream.json`.
+- `[panel]`: the [tablet panel](Tablet-panel): `enabled`, `port` (47810), `package`
+  (`one.feathery.panel`), `rate_limit` (requests per second per token, 30) and `lan` (also listen on
+  the local network, default `true`).
+
+A new valid manifest replaces the running one as soon as the file changes; an invalid one is
+refused and the daemon keeps the one it had.
 
 ## The phone service
 

@@ -58,10 +58,11 @@ shadow mode, and the refusal carries the plan of what would have run, for exampl
 step would preselect Hyprland in the login greeter, and in shadow mode it logs the line it would
 write and touches nothing.
 
-The switch to a live mode is a manual decision, taken only after
+The switch to a live mode is a manual decision, taken after
 [the shadow criterion is met](The-experimental-core): the daemon and the root service accept
-`--active`, and the installed units do not pass it, so the core stays in shadow mode until the
-units are changed by hand.
+`--active`, the installed units do not pass it, and only `core/switch.sh` adds it (to the user
+unit, `featheryd-root.service` and `featheryd-boot.service`). `core/switch.sh --undo` removes it
+again.
 
 ## The polkit boundary of the phone service
 

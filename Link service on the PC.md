@@ -11,6 +11,9 @@ it exits after a minute of idleness, so nothing stays resident.
 - It listens only on the tailnet: the socket unit binds the Tailscale addresses of the PC (port
   47800). A peer outside the tailnet, or a device belonging to another Tailscale user, is refused.
   Requests with a browser `Origin` header are refused as well.
+- The same socket unit also listens on a local Unix socket, `$XDG_RUNTIME_DIR/featheryone-link.sock`
+  (mode 0600). That is how the [tablet panel](Tablet-panel) reaches the service: `featheryd`
+  forwards the panel's `/v1/link/...` requests there. See below.
 - Every route has a scope: `read`, `control`, `power`, `files.read`, `files.write`. A paired device
   carries a subset of these.
 - Actions that change the machine follow a two-step confirm: `prepare` returns a summary and a
@@ -29,7 +32,7 @@ sudo ./install-system.sh "$USER"   # root part: helper units, polkit rule, dnf h
 
 The user install copies the package to `~/.local/share/featheryone/link/`, writes
 `~/.local/bin/featheryone-link` and the units `featheryone-link.service` and
-`featheryone-link.socket` (listening on the tailnet IPs). It needs Tailscale connected. The system
+`featheryone-link.socket` (listening on the tailnet IPs and on the local socket). It needs Tailscale connected. The system
 install copies six small root scripts to `/usr/local/libexec/featheryone/` and their units to
 `/etc/systemd/system/` (bootnext set and clear, snapshot export, snapshot create, update, update
 check, update revalidate, plus one restart unit per service), installs the polkit rule
@@ -74,10 +77,21 @@ owner; the option and its OS list live in `~/.config/featheryone/mobile/link.jso
   manual snapshot. The update runs `nobara-sync` through the fixed system unit; the update check
   writes `/var/lib/featheryone/system-updates.json`.
 - clips: list, thumbnails, stream, export, trash, confirmed delete, frame strip, and a trim editor
-  (ffmpeg with VAAPI when available).
+  (ffmpeg with VAAPI when available). `GET /v1/clips/{id}/preview` (scope `files.read`) returns a
+  light preview for the tablet's clip editor: 480p at 30 fps, H.264 baseline, every audio track
+  mixed into one AAC track, encoded on the GPU through VAAPI when available. It is made once per
+  clip and cached.
 - files: roots (mounted volumes under `/run/media`, plus the Windows C: drive when mounted at
   `/mnt/windows`), list, search, stat, thumbnails, content with range support, recent, upload,
   mkdir, rename, copy, move, trash; long operations are tasks with progress.
+
+## The local socket
+
+Connections on `featheryone-link.sock` come from the PC itself. The service checks the peer's uid
+with `SO_PEERCRED` and refuses another user. A local caller needs no pairing and gets every scope,
+but it cannot pair devices, a request with an `Origin` header is refused (so no web page can use
+this path), and it has its own rate limits: 20 requests per second (burst 40), and 2 actions per
+second.
 
 ## Dual boot
 

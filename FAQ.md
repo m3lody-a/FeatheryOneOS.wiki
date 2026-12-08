@@ -19,9 +19,13 @@ their own licenses (`THIRD_PARTY_NOTICES.md`).
 
 ## Does the experimental core change anything on my system?
 
-No. The core runs in shadow mode: it observes what the current scripts do, decides what it would
-have done, and logs that. Its root service answers read-only questions but refuses the mutating
-actions with the plan it would have run. See [The experimental core](The-experimental-core).
+Very little until you switch it on. It installs in shadow mode: it observes what the current
+scripts do, decides what it would have done, and logs that. Its root service answers read-only
+questions but refuses the mutating actions with the plan it would have run. Two parts act from the
+start because nothing older does their job: the monitor layout (it writes
+`~/.config/hypr/monitors.lua`) and the stream audio bus (a PipeWire virtual source and its links).
+`core/switch.sh` turns on active mode, and `core/switch.sh --undo` turns it off again. See
+[The experimental core](The-experimental-core).
 
 ## Where does my data go?
 

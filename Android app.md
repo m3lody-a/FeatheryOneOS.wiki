@@ -5,6 +5,10 @@ for an Android phone. It shows the state of the PC and controls a fixed set of t
 tailnet, only when paired. It talks to the [link service](Link-service-on-the-PC) on the PC, or to
 the [Windows service](Windows-service-and-dual-boot) when the PC is booted into Windows.
 
+It is not the [tablet panel](Tablet-panel). The panel is a separate, much smaller app
+(`mobile/panel/`, package `one.feathery.panel`) for an old tablet that sits next to the PC; it
+talks to the core daemon over USB or the local network, not over the tailnet.
+
 ## Screens
 
 The bottom navigation has four tabs:

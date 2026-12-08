@@ -41,7 +41,7 @@ login URL in the browser once, and using the hostname from the exported config),
 service, and starts it. The service keeps its state under `C:\ProgramData\FeatheryOne\` and reads
 the device list from `C:\ProgramData\OsSwitch\featheryone\`.
 
-Useful commands on Windows, from an admin prompt: `featheryone-link.exe status`,
+Useful commands on Windows, from an elevated terminal: `featheryone-link.exe status`,
 `… uninstall`, `… sensors` (temperature sensors), `… version`.
 
 ## Coming back to Linux
