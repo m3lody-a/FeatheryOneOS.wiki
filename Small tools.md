@@ -66,6 +66,13 @@ monitor, bringing it to this monitor, and announces which one through a Caelesti
 covers the workspaces the bar shows (1 up to `bar.workspaces.shown` in Caelestia's `shell.json`),
 empty ones included, plus any that exist beyond them.
 
+### hdr-toggle
+
+Switches the main monitor between default SDR (`srgb`) and 10-bit HDR (`hdredid`), writing a
+session-only snippet under `$XDG_RUNTIME_DIR/featheryone-hdr.lua` (read by `hyprland.lua` on every
+reload so each login starts back in SDR) and showing a Caelestia toast (`hdr-toggle
+[toggle|on|off|status]`).
+
 ### game-mode-hook and glass
 
 `game-mode-hook on|off` is what FeatheryOne adds to Caelestia's game mode: it pauses Waywallen and

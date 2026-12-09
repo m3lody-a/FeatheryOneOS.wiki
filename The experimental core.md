@@ -19,7 +19,7 @@ the stream audio bus (below).
 - `featheryone-session`: the session helpers: games and the replay buffer, notification sounds, the
   tray, the COSMIC app bridge, Bluetooth pairing, and the shortcuts (`mic-toggle`,
   `hypr-peek-desktop`, `hypr-window-audio`, `swappy-screenshot`, `workspace-cycle`,
-  `game-mode-hook`, `glass`).
+  `game-mode-hook`, `glass`, `hdr-toggle`).
 - `featheryone-health`: the PC health check (disks, SMART, btrfs, NTFS volumes, GPU, failed units,
   journal, crashes, firmware), the safe fixes and the report read by `feathery doctor` and the phone.
 - `featheryone-integrity`: the integrity rules of the manifest (symlinks, copied files, patches,
@@ -78,10 +78,12 @@ whether the switch criterion is met: three clean days in a row.
 
 - **Monitor layout.** On every monitor added or removed, the daemon picks the main and the top
   monitor by model (`[monitors]` in the manifest; when empty, the main one is the monitor with the
-  highest refresh rate) and writes
+  highest refresh rate), ignoring transient virtual outputs (`FALLBACK`/`HEADLESS`), and writes
   `~/.config/hypr/monitors.lua` with each monitor's best mode (native resolution at the highest
-  refresh rate). Hyprland is reloaded only when a role or a mode changes; a monitor that is turned
-  off does not move the roles. `hyprland.lua` has to load that file.
+  refresh rate). Hyprland is reloaded only when a role or a mode changes; when it does, Waywallen
+  reconnects at the final resolution (keeping its paused state during game mode) and workspaces 1
+  and 2 are placed on the main and secondary monitors. A monitor that is turned off does not move
+  the roles. `hyprland.lua` has to load that file.
 - **Stream audio bus.** A virtual source `feathery_stream` (declared in
   `~/.config/pipewire/pipewire.conf.d/60-feathery-stream.conf`, with a WirePlumber rule in
   `61-feathery-stream.conf`). The apps chosen for a screen share get a second set of links into the
@@ -114,7 +116,7 @@ errors. Then it:
 - replaces the session tool names in `~/.local/bin` (`mic-toggle`, `hypr-peek-desktop`,
   `hypr-window-audio`, `swappy-screenshot`, `gsr-replay`, `gsr-replay-saved`, `os-switch`,
   `os-switch-sync`, `discord-vc`, `pc-health`, `hypr-monitor`, `workspace-cycle`,
-  `game-mode-hook`, `glass`) with links to the single binary, keeping what was there;
+  `game-mode-hook`, `glass`, `hdr-toggle`) with links to the single binary, keeping what was there;
 - points the D-Bus activation of `org.kde.StatusNotifierWatcher`,
   `org.freedesktop.FileManager1` and `com.system76.CosmicSettingsDaemon` at `featheryd.service`;
 - moves the NTFS repair out of the mount units (the daemon watches the mounts and asks the root
