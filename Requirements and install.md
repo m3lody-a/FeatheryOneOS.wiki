@@ -23,7 +23,7 @@ Optional pieces: `restic` for home backups, `ffmpeg` for the colour derivation a
 ## Install
 
 ```bash
-git clone https://github.com/holid4y/FeatheryOneOS.git
+git clone https://github.com/m3lody-a/FeatheryOneOS.git
 cd FeatheryOneOS
 ./install.sh
 ```
